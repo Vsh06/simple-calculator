@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculator</title>
+<style>
+*{box-sizing:border-box}body{min-height:100svh;margin:0;display:grid;place-items:center;background:#eef2ee;color:#162b24;font:1rem system-ui}main{width:min(25rem,calc(100% - 2rem));background:#fff;padding:1.5rem;border-radius:1.5rem;box-shadow:0 20px 60px #162b2420}h1{margin:0 0 1rem;font-size:1.25rem}output{display:block;background:#19352c;color:white;padding:1rem;border-radius:.8rem;text-align:right;font-size:clamp(1.25rem,6vw,2rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin-bottom:1rem}.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}button{border:0;border-radius:.65rem;background:#edf2ef;color:inherit;font:600 1.2rem system-ui;min-height:3rem;cursor:pointer}button:hover{background:#dbe8e0}button:focus-visible{outline:3px solid #18624b;outline-offset:2px}.operator{background:#dcebe1}.wide{grid-column:span 2}.equals{background:#18624b;color:white}.equals:hover{background:#124f3c}
+</style>
+<main>
+<h1>Calculator</h1>
+<output aria-label="Result" aria-live="polite">0</output>
+<div class="keys"></div>
+</main>
+<script>
+const display = document.querySelector('output');
+const keys = document.querySelector('.keys');
+const operations = {
+  '+': (a,b) => a+b,
+  '−': (a,b) => a-b,
+  '×': (a,b) => a*b,
+  '÷': (a,b) => a/b
+};
+let entry = '0', previous = null, operation = null, fresh = true;
+
+function calculate() {
+  const result = operations[operation](previous, Number(entry));
+  entry = Number.isFinite(result) ? String(Number(result.toPrecision(12))) : 'Error';
+  previous = operation = null;
+  fresh = true;
+}
+
+function press(key) {
+  if (key === 'AC') {
+    entry = '0';
+    previous = operation = null;
+    fresh = true;
+  } else if (key === '⌫') {
+    if (!fresh) entry = entry.slice(0,-1) || '0';
+  } else if (key === '=') {
+    if (operation && !fresh) calculate();
+  } else if (Object.hasOwn(operations, key)) {
+    if (operation && !fresh) calculate();
+    if (entry !== 'Error') {
+      previous = Number(entry);
+      operation = key;
+      fresh = true;
+    }
+  } else {
+    if (fresh) entry = '0';
+    fresh = false;
+    if (key === '.') {
+      if (!entry.includes('.')) entry += '.';
+    } else if (entry.length < 12) {
+      entry = entry === '0' ? key : entry + key;
+    }
+  }
+  display.textContent = entry;
+}
+
+for (const key of ['AC','⌫','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','=']) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = key;
+  const labels = {'AC':'Clear','⌫':'Backspace','÷':'Divide','×':'Multiply','−':'Subtract','+':'Add','=':'Equals'};
+  if (labels[key]) button.setAttribute('aria-label', labels[key]);
+  if (Object.hasOwn(operations, key)) button.className = 'operator';
+  if (key === 'AC' || key === '0') button.className = 'wide';
+  if (key === '=') button.className = 'equals';
+  button.addEventListener('click', () => press(key));
+  keys.append(button);
+}
+document.addEventListener('keydown', event => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === 'Enter' && event.target instanceof HTMLButtonElement) return;
+  const aliases = {'*':'×','/':'÷','-':'−',Enter:'=',Escape:'AC',Backspace:'⌫'};
+  const key = aliases[event.key] ?? event.key;
+  if (/^[0-9.]$/.test(key) || ['=','AC','⌫'].includes(key) || Object.hasOwn(operations,key)) {
+    event.preventDefault();
+    press(key);
+  }
+});
+</script>
+</html>
