@@ -1,83 +1,180 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Calculator</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scientific Calculator</title>
 <style>
-*{box-sizing:border-box}body{min-height:100svh;margin:0;display:grid;place-items:center;background:#eef2ee;color:#162b24;font:1rem system-ui}main{width:min(25rem,calc(100% - 2rem));background:#fff;padding:1.5rem;border-radius:1.5rem;box-shadow:0 20px 60px #162b2420}h1{margin:0 0 1rem;font-size:1.25rem}output{display:block;background:#19352c;color:white;padding:1rem;border-radius:.8rem;text-align:right;font-size:clamp(1.25rem,6vw,2rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin-bottom:1rem}.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}button{border:0;border-radius:.65rem;background:#edf2ef;color:inherit;font:600 1.2rem system-ui;min-height:3rem;cursor:pointer}button:hover{background:#dbe8e0}button:focus-visible{outline:3px solid #18624b;outline-offset:2px}.operator{background:#dcebe1}.wide{grid-column:span 2}.equals{background:#18624b;color:white}.equals:hover{background:#124f3c}
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at top,#243844,#10191e 65%);color:#edf4f3;font:16px system-ui;color-scheme:dark}main{width:min(100%,32rem);background:#17262d;border:1px solid #3b5159;border-radius:26px;padding:clamp(12px,4vw,26px);box-shadow:0 24px 75px #0008;animation:arrive .45s ease-out}h1{font-size:clamp(1.3rem,5vw,1.9rem);margin:0 0 1rem;letter-spacing:-.035em}.screen{background:#d4e9d8;color:#122b24;border-radius:14px;padding:12px 14px;margin-bottom:12px;box-shadow:inset 0 2px 8px #223b3433}label{display:block;font-size:.875rem;color:#355347}input{width:100%;font:1.1rem ui-monospace,monospace;background:none;border:0;color:inherit;padding:8px 0;min-height:42px}output{display:block;text-align:right;min-height:42px;font:600 clamp(1.4rem,5vw,2rem) ui-monospace,monospace;overflow-wrap:anywhere}.flash{animation:flash .35s ease-out}.toolbar,.keys{display:grid;gap:7px}.toolbar{grid-template-columns:repeat(4,1fr);margin-bottom:10px}.keys{grid-template-columns:repeat(6,minmax(0,1fr))}button{border:1px solid #52656a;border-radius:9px;min-height:43px;background:#2a3d44;color:#fff;font:600 clamp(.8rem,3vw,1rem) system-ui;padding:4px;cursor:pointer;transition:background .18s,transform .15s,box-shadow .15s}button:hover{background:#435b63}button:active{transform:translateY(2px) scale(.95)}button:focus-visible,input:focus-visible{outline:2px solid #ffb86a;outline-offset:2px}button[aria-pressed=true],.equals{background:#a8ebcc;color:#112b22;border-color:#a8ebcc}.equals:hover{background:#cef8e4}.number{background:#3b5057}.action{color:#ffca99}.history{margin-top:12px}.history button{width:100%;text-align:left;padding-inline:10px;margin-top:6px;overflow-wrap:anywhere}[hidden]{display:none!important}@keyframes arrive{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}@keyframes flash{from{background:#f5fff5}to{background:#d4e9d8}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+</head>
+<body>
 <main>
-<h1>Calculator</h1>
-<output aria-label="Result" aria-live="polite">0</output>
-<div class="keys"></div>
+<h1>Scientific Calculator</h1>
+<form id="calculator">
+<div class="screen"><label for="expression">Expression</label><input id="expression" maxlength="220" spellcheck="false" autocomplete="off" autocapitalize="off" inputmode="none"><output for="expression" aria-label="Result" aria-live="polite">0</output></div>
+<div class="toolbar"><button type="button" id="angle" aria-label="Angle unit: degrees">DEG</button><button type="button" id="shift" aria-pressed="false">Shift</button><button type="button" id="fraction" aria-label="Toggle fraction display" aria-pressed="false">S↔D</button><button type="button" id="historyToggle" aria-expanded="false" aria-controls="history">History</button></div>
+<div class="keys" aria-label="Calculator keypad"></div>
+<div class="history" id="history" hidden aria-label="Calculation history"></div>
+</form>
 </main>
 <script>
-const display = document.querySelector('output');
-const keys = document.querySelector('.keys');
-const operations = {
-  '+': (a,b) => a+b,
-  '−': (a,b) => a-b,
-  '×': (a,b) => a*b,
-  '÷': (a,b) => a/b
-};
-let entry = '0', previous = null, operation = null, fresh = true;
-
-function calculate() {
-  const result = operations[operation](previous, Number(entry));
-  entry = Number.isFinite(result) ? String(Number(result.toPrecision(12))) : 'Error';
-  previous = operation = null;
-  fresh = true;
+function factorial(n) {
+  if (!Number.isInteger(n) || n < 0 || n > 170) throw Error('Math error');
+  let result = 1;
+  for (let i = 2; i <= n; i++) result *= i;
+  return result;
 }
-
-function press(key) {
-  if (key === 'AC') {
-    entry = '0';
-    previous = operation = null;
-    fresh = true;
-  } else if (key === '⌫') {
-    if (!fresh) entry = entry.slice(0,-1) || '0';
-  } else if (key === '=') {
-    if (operation && !fresh) calculate();
-  } else if (Object.hasOwn(operations, key)) {
-    if (operation && !fresh) calculate();
-    if (entry !== 'Error') {
-      previous = Number(entry);
-      operation = key;
-      fresh = true;
+function evaluate(source, degrees, ans) {
+  const text = source.replace(/\s/g,'').replaceAll('×','*').replaceAll('÷','/').replaceAll('−','-').replaceAll('π','pi');
+  const tokens = text.match(/(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|[a-zA-Z]+|[()+*/^!%,.-]/g) || [];
+  if (tokens.join('') !== text || !tokens.length) throw Error('Syntax error');
+  const angle = degrees ? Math.PI/180 : 1;
+  const functions = {
+    sin:x=>Math.sin(x*angle), cos:x=>Math.cos(x*angle),
+    tan:x=>Math.abs(Math.cos(x*angle))<1e-14 ? NaN : Math.tan(x*angle),
+    asin:x=>Math.asin(x)/angle, acos:x=>Math.acos(x)/angle, atan:x=>Math.atan(x)/angle,
+    sqrt:Math.sqrt, cbrt:Math.cbrt, log:Math.log10, ln:Math.log, exp:Math.exp, abs:Math.abs,
+    ncr:(n,r)=>r>n ? NaN : factorial(n)/factorial(r)/factorial(n-r),
+    npr:(n,r)=>r>n ? NaN : factorial(n)/factorial(n-r)
+  };
+  const constants = {pi:Math.PI,e:Math.E,ans};
+  let pos=0;
+  function take(token) { if(tokens[pos]!==token) return false; pos++; return true; }
+  function requireToken(token) { if(!take(token)) throw Error('Syntax error'); }
+  function atom() {
+    if(take('(')) { const value=sum(); requireToken(')'); return value; }
+    const token=tokens[pos++]?.toLowerCase();
+    if(token && /^(?:\d|\.\d)/.test(token)) return Number(token);
+    if(Object.hasOwn(constants,token)) return constants[token];
+    if(!Object.hasOwn(functions,token)) throw Error('Syntax error');
+    requireToken('(');
+    const first=sum();
+    const second=functions[token].length===2 ? (requireToken(','),sum()) : undefined;
+    requireToken(')');
+    return functions[token](first,second);
+  }
+  function unary() {
+    if(take('+')) return unary();
+    if(take('-')) return -unary();
+    let value=atom();
+    while(tokens[pos]==='!' || tokens[pos]==='%') value=take('!') ? factorial(value) : (pos++,value/100);
+    return take('^') ? value ** unary() : value;
+  }
+  function product() {
+    let value=unary();
+    while(pos<tokens.length) {
+      if(take('*')) value*=unary();
+      else if(take('/')) value/=unary();
+      else if(/^(?:\(|[a-z])/i.test(tokens[pos])) value*=unary();
+      else break;
     }
-  } else {
-    if (fresh) entry = '0';
-    fresh = false;
-    if (key === '.') {
-      if (!entry.includes('.')) entry += '.';
-    } else if (entry.length < 12) {
-      entry = entry === '0' ? key : entry + key;
+    return value;
+  }
+  function sum() {
+    let value=product();
+    while(tokens[pos]==='+' || tokens[pos]==='-') value=take('+') ? value+product() : (pos++,value-product());
+    return value;
+  }
+  const value=sum();
+  if(pos!==tokens.length) throw Error('Syntax error');
+  if(!Number.isFinite(value)) throw Error('Math error');
+  return Math.abs(value)<1e-15 && /^(?:sin|cos)\(/i.test(text) ? 0 : value;
+}
+const form=document.querySelector('form');
+const expression=document.querySelector('input');
+const output=document.querySelector('output');
+const screen=document.querySelector('.screen');
+const keys=document.querySelector('.keys');
+const angleButton=document.querySelector('#angle');
+const shift=document.querySelector('#shift');
+const fraction=document.querySelector('#fraction');
+const historyPanel=document.querySelector('#history');
+const historyToggle=document.querySelector('#historyToggle');
+let degrees=true, ans=0, hasResult=false, justSolved=false;
+const trigs=[];
+const keypad=[
+  ['sin','sin('],['cos','cos('],['tan','tan('],['log','log('],['ln','ln('],['√','sqrt(','Square root'],
+  ['x²','^2','Square'],['xʸ','^','Power'],['∛','cbrt(','Cube root'],['|x|','abs(','Absolute value'],['x!','!','Factorial'],['%','%','Percent'],
+  ['(', '('],[')',')'],['π','π','Pi'],['e','e'],['eˣ','exp(','Exponential'],['Ans','Ans','Previous answer'],
+  ['7','7'],['8','8'],['9','9'],['÷','÷','Divide'],['⌫','back','Backspace'],['AC','clear','Clear'],
+  ['4','4'],['5','5'],['6','6'],['×','×','Multiply'],['nCr','ncr(','Combinations'],['nPr','npr(','Permutations'],
+  ['1','1'],['2','2'],['3','3'],['−','−','Subtract'],['0','0'],['.','.','Decimal point'],
+  ['+', '+','Add'],[',',',','Comma'],['=','equals','Equals']
+];
+function renderResult() {
+  const decimal=String(Number(ans.toPrecision(13)));
+  if(fraction.getAttribute('aria-pressed')==='true' && Math.abs(ans)<1e9 && !Number.isInteger(ans)) {
+    for(let d=2;d<=1000;d++) {
+      const n=Math.round(ans*d);
+      if(n!==0 && Math.abs(ans-n/d)<1e-12) { output.textContent=n+' / '+d; return; }
     }
   }
-  display.textContent = entry;
+  output.textContent=decimal;
 }
-
-for (const key of ['AC','⌫','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','=']) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = key;
-  const labels = {'AC':'Clear','⌫':'Backspace','÷':'Divide','×':'Multiply','−':'Subtract','+':'Add','=':'Equals'};
-  if (labels[key]) button.setAttribute('aria-label', labels[key]);
-  if (Object.hasOwn(operations, key)) button.className = 'operator';
-  if (key === 'AC' || key === '0') button.className = 'wide';
-  if (key === '=') button.className = 'equals';
-  button.addEventListener('click', () => press(key));
+function setShift(active) {
+  shift.setAttribute('aria-pressed',active);
+  for(const [button,label] of trigs) button.textContent=active ? label+'⁻¹' : label;
+}
+function solve() {
+  const source=expression.value.trim();
+  if(!source) return;
+  try {
+    ans=evaluate(source,degrees,ans);
+    hasResult=justSolved=true;
+    renderResult();
+    const item=document.createElement('button');
+    item.type='button';
+    item.textContent=source+' = '+output.textContent;
+    item.addEventListener('click',()=>{expression.value=source;justSolved=false;expression.focus();});
+    historyPanel.prepend(item);
+    if(historyPanel.children.length>10) historyPanel.lastElementChild.remove();
+  } catch(error) {
+    hasResult=justSolved=false;
+    output.textContent=error.message;
+  }
+  screen.classList.remove('flash');
+  void screen.offsetWidth;
+  screen.classList.add('flash');
+}
+function insert(value) {
+  if(value==='equals') { solve(); return; }
+  if(value==='clear') { expression.value='';output.textContent='0';hasResult=justSolved=false;return; }
+  if(justSolved && value!=='back') expression.value=/^[+−×÷^!%]$/.test(value)||value==='^2' ? 'Ans' : '';
+  justSolved=false;
+  const start=expression.selectionStart, end=expression.selectionEnd;
+  if(value==='back') expression.setRangeText('',start===end ? Math.max(0,start-1) : start,end,'end');
+  else if(expression.value.length-end+start+value.length<=expression.maxLength) expression.setRangeText(value,start,end,'end');
+}
+for(const [label,value,name] of keypad) {
+  const button=document.createElement('button');
+  button.type='button';button.textContent=label;
+  if(name) button.setAttribute('aria-label',name);
+  if(/^[0-9]$/.test(label)) button.className='number';
+  if(value==='back'||value==='clear') button.className='action';
+  if(value==='equals') {button.className='equals';button.style.gridColumn='span 4';}
+  const trig=['sin','cos','tan'].includes(label);
+  if(trig) trigs.push([button,label]);
+  button.addEventListener('click',()=>{
+    const inverse=trig&&shift.getAttribute('aria-pressed')==='true';
+    insert(inverse ? 'a'+value : value);
+    if(inverse) setShift(false);
+  });
   keys.append(button);
 }
-document.addEventListener('keydown', event => {
-  if (event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.key === 'Enter' && event.target instanceof HTMLButtonElement) return;
-  const aliases = {'*':'×','/':'÷','-':'−',Enter:'=',Escape:'AC',Backspace:'⌫'};
-  const key = aliases[event.key] ?? event.key;
-  if (/^[0-9.]$/.test(key) || ['=','AC','⌫'].includes(key) || Object.hasOwn(operations,key)) {
-    event.preventDefault();
-    press(key);
-  }
+angleButton.addEventListener('click',()=>{degrees=!degrees;angleButton.textContent=degrees?'DEG':'RAD';angleButton.setAttribute('aria-label','Angle unit: '+(degrees?'degrees':'radians'));});
+shift.addEventListener('click',()=>setShift(shift.getAttribute('aria-pressed')!=='true'));
+fraction.addEventListener('click',()=>{fraction.setAttribute('aria-pressed',fraction.getAttribute('aria-pressed')!=='true');if(hasResult) renderResult();});
+historyToggle.addEventListener('click',()=>{historyPanel.hidden=!historyPanel.hidden;historyToggle.setAttribute('aria-expanded',!historyPanel.hidden);if(!historyPanel.hidden&&!historyPanel.children.length) historyPanel.setAttribute('aria-label','No calculations yet');else historyPanel.setAttribute('aria-label','Calculation history');});
+expression.addEventListener('input',()=>{justSolved=false;});
+form.addEventListener('submit',event=>{event.preventDefault();solve();});
+document.addEventListener('keydown',event=>{
+  if(event.altKey||event.ctrlKey||event.metaKey) return;
+  if(event.key==='Escape') {event.preventDefault();insert('clear');}
+  else if(event.key==='=' || (event.key==='Enter' && !(event.target instanceof HTMLButtonElement))) {event.preventDefault();solve();}
+  else if(event.target!==expression && /^[0-9.+*/^!%(),-]$/.test(event.key)) {event.preventDefault();insert(({ '*':'×','/':'÷','-':'−' })[event.key]||event.key);}
+  else if(event.target!==expression && event.key==='Backspace') {event.preventDefault();insert('back');}
 });
 </script>
+</body>
 </html>
